@@ -167,6 +167,37 @@ textarea{resize:vertical}
 .hfixed{background:var(--shimo);color:var(--sakura-ink);font-size:12px;padding:7px 13px;font-weight:700}
 .hempty{text-align:center;color:var(--sumi40);font-size:13.5px;padding:40px 0}
 
+/* 受付期間・変更モード・注文管理 */
+.pbar{display:none;padding:10px var(--pad);font-size:12.5px;line-height:1.6;border-bottom:1px solid var(--rule);background:#fbfaf8;color:var(--sumi70)}
+.pbar.show{display:block}
+.pbar.closed{background:#fff4d6;color:#6b4c00;border-bottom-color:#e7d79f;font-weight:700}
+.ebar{display:none;position:sticky;top:0;z-index:25;padding:10px var(--pad);background:var(--sakura-ink);color:#fff;font-size:12.5px;align-items:center;gap:10px}
+.ebar.show{display:flex}
+.ebar .e-txt{flex:1;min-width:0;line-height:1.45}
+.ebar button{flex:0 0 auto;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:3px;padding:6px 10px;font-family:var(--body);font-size:12px;font-weight:700;cursor:pointer}
+.welcome .w-btns{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.welcome button.primary{background:var(--sakura);color:#fff;border-color:var(--sakura)}
+.mbar{padding:11px var(--pad);font-size:12.5px;line-height:1.6;background:#fbfaf8;border-bottom:1px solid var(--rule);color:var(--sumi70)}
+.mbar.closed{background:#fff4d6;color:#6b4c00;border-bottom-color:#e7d79f;font-weight:700}
+.mactions{display:flex;gap:8px;padding:10px 13px;border-top:1px dotted var(--rule)}
+.mactions button{flex:1;padding:10px 8px;border-radius:3px;font-family:var(--body);font-size:13px;font-weight:700;cursor:pointer}
+.mactions .btn-edit{border:1.5px solid var(--sumi);background:var(--sumi);color:#fff}
+.mactions .btn-cancel{border:1.5px solid var(--sakura);background:#fff;color:var(--sakura-ink)}
+.mactions button:disabled{opacity:.45;cursor:not-allowed}
+.mfoot{padding:8px var(--pad) 28px;display:flex;flex-direction:column;gap:10px}
+.cta.sub{background:#fff;color:var(--sumi);border:1.5px solid var(--sumi);letter-spacing:.1em;font-size:14px;padding:12px}
+.modal-bg{position:fixed;inset:0;z-index:70;background:rgba(23,22,26,.6);display:none;place-items:center;padding:20px}
+.modal-bg.show{display:grid}
+.modal-box{background:#fff;width:100%;max-width:420px;border-radius:4px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.modal-hd{background:var(--sakura);color:#fff;padding:13px 16px;font-family:var(--display);font-size:16px;font-weight:600;letter-spacing:.1em}
+.modal-bd{padding:16px;font-size:13.5px;line-height:1.75;color:var(--sumi)}
+.modal-bd .summary{background:#fbfaf8;border:1px solid var(--rule);padding:10px 12px;margin:10px 0;font-size:12.5px;line-height:1.65;color:var(--sumi70);word-break:break-all}
+.modal-ft{display:flex;gap:10px;padding:0 16px 16px}
+.modal-ft button{flex:1;padding:12px 10px;border-radius:3px;font-family:var(--body);font-size:13.5px;font-weight:700;cursor:pointer}
+.modal-ft .btn-keep{border:1.5px solid var(--rule);background:#fff;color:var(--sumi)}
+.modal-ft .btn-del{border:0;background:var(--sakura);color:#fff}
+.modal-ft button:disabled{opacity:.5;cursor:not-allowed}
+
 .done{position:fixed;inset:0;z-index:50;background:var(--paper);display:none;place-items:center;text-align:center;padding:32px;max-width:520px;margin:0 auto}
 .done.show{display:grid}
 .done .seal{width:96px;height:96px;font-size:46px;border-width:4px;margin:0 auto 20px;animation:stamp .45s cubic-bezier(.2,1.3,.4,1)}
@@ -226,9 +257,19 @@ textarea{resize:vertical}
 
   <div class="diag" id="diag"></div>
 
+  <div class="pbar" id="period-banner"></div>
+
+  <div class="ebar" id="edit-banner">
+    <div class="e-txt" id="edit-banner-txt"></div>
+    <button type="button" id="btn-edit-abort">変更をやめる</button>
+  </div>
+
   <div class="welcome" id="welcome">
     <div class="w-txt" id="welcome-txt"></div>
-    <button type="button" id="btn-hist">過去の注文</button>
+    <div class="w-btns">
+      <button type="button" id="btn-manage" class="primary" hidden>変更・取消</button>
+      <button type="button" id="btn-hist">過去の注文</button>
+    </div>
   </div>
 
   <details class="notes" open>
@@ -371,15 +412,45 @@ textarea{resize:vertical}
   <div class="hist" id="hist"></div>
 </div>
 
+<!-- 現在有効な注文の管理（変更・キャンセル） -->
+<div class="sheet" id="msheet">
+  <div class="sheet-hd">
+    <h2>受付中の注文（変更・キャンセル）</h2>
+    <button type="button" id="btn-mclose">閉じる</button>
+  </div>
+  <div class="mbar" id="manage-period"></div>
+  <div class="hist" id="mlist"></div>
+  <div class="mfoot">
+    <button type="button" class="cta" id="btn-mnew">新しく注文する</button>
+    <button type="button" class="cta sub" id="btn-mhist">過去のご注文を見る</button>
+  </div>
+</div>
+
+<!-- キャンセル確認モーダル -->
+<div class="modal-bg" id="cmodal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-hd">ご注文のキャンセル確認</div>
+    <div class="modal-bd">
+      <p style="margin:0">以下のご注文をキャンセルします。よろしいですか？</p>
+      <div class="summary" id="cmodal-summary"></div>
+      <p class="errmsg" id="cmodal-err" hidden></p>
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="btn-keep" id="btn-cmodal-back">やめる</button>
+      <button type="button" class="btn-del" id="btn-cmodal-ok">キャンセルを確定</button>
+    </div>
+  </div>
+</div>
+
 <!-- 完了 -->
 <div class="done" id="done">
   <div>
-    <span class="seal">仮</span>
-    <h2>注文を受け付けました</h2>
+    <span class="seal" id="done-seal">仮</span>
+    <h2 id="done-title">注文を受け付けました</h2>
     <p id="done-msg">注文控えをLINEのトークに送りました。</p>
     <p class="amt" id="done-amt">¥0</p>
-    <p>仮計算合計</p>
-    <p style="margin-top:14px;font-size:12.5px">確定金額とお支払いのご案内は、金額の確定後に公式LINEでお送りします。</p>
+    <p id="done-amt-lbl">仮計算合計</p>
+    <p id="done-sub" style="margin-top:14px;font-size:12.5px">確定金額とお支払いのご案内は、金額の確定後に公式LINEでお送りします。</p>
     <button class="cta" id="btn-close">閉じる</button>
     <p style="margin-top:10px;font-size:11.5px;color:#918e96">閉じない場合は右上の×で閉じてください。</p>
   </div>
@@ -403,7 +474,7 @@ const CONFIG = {
 const LIMIT = { name:30, kana:30, addr:100, memo:200 };
 
 /** Code.gs の VERSION と一致している必要があります（再デプロイ忘れの検出用） */
-const EXPECT_VERSION = '2026-09-29a';
+const EXPECT_VERSION = '2026-11-29a';
 
 /* GAS に接続できないときの予備リスト（正はスプレッドシートの各マスタ） */
 const FALLBACK_PRODUCTS = [
@@ -458,9 +529,25 @@ const FALLBACK_PAY = [
 
 const state = {
   products:[], groups:[], recvAll:[], recv:[], pays:[], qty:{},
-  recvId:'', groupId:'', payId:'', tags:[], history:[], profile:null, idToken:'',
-  online:false, needPass:false, sending:false
+  recvId:'', groupId:'', payId:'', tags:[], history:[], activeOrders:[],
+  profile:null, idToken:'',
+  online:false, needPass:false, sending:false,
+  orderPeriod:{ hasPeriod:false, isOpen:true, reason:'open', startLabel:'', endLabel:'', label:'常時受付' },
+  strictVerified:false, canManage:false,
+  editOrderId:'', cancelTarget:null, wantManage:false
 };
+
+/** URLの ?mode=manage または LIFFの liff.state 経由の mode=manage を検出します */
+function detectManageMode(){
+  try{
+    const p = new URLSearchParams(location.search);
+    if(p.get('mode') === 'manage') return true;
+    const ls = p.get('liff.state') || '';
+    if(ls && ls.indexOf('mode=manage') >= 0) return true;
+    if(location.hash && location.hash.indexOf('manage') >= 0) return true;
+  }catch(e){}
+  return false;
+}
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
 const $ = id => document.getElementById(id);
 
@@ -616,11 +703,28 @@ function render(){
   const m = curRecv();
   $('rail-fill').style.width = Math.min(100, t.goods / CONFIG.FREE_SHIPPING_MIN * 100) + '%';
   $('rail-txt').innerHTML =
-    t.goods === 0 ? 'まずは商品を選んでください'
+    !state.orderPeriod.isOpen ? '現在は注文受付期間外です'
+    : t.goods === 0 ? 'まずは商品を選んでください'
     : (m && !m.shipping) ? '送料はかかりません'
     : t.shipping === 0 ? '送料無料です'
     : '送料無料まであと <b>' + (CONFIG.FREE_SHIPPING_MIN - t.goods).toLocaleString('ja-JP') + '</b> 円';
-  $('btn-confirm').disabled = !(t.goods > 0);
+  $('btn-confirm').disabled = !state.orderPeriod.isOpen || !(t.goods > 0);
+  $('btn-confirm').textContent = !state.orderPeriod.isOpen
+    ? '受付期間外です'
+    : (state.editOrderId ? '変更内容を確認' : '注文内容を確認');
+}
+
+function renderPeriodBanner(){
+  const p = state.orderPeriod || {};
+  const el = $('period-banner');
+  if(!p.hasPeriod){ el.className = 'pbar'; el.textContent = ''; return; }
+  if(p.isOpen){
+    el.className = 'pbar show';
+    el.innerHTML = '受付期間：<b>' + esc(p.label) + '</b>（期間内は変更・キャンセル可）';
+  }else{
+    el.className = 'pbar show closed';
+    el.innerHTML = '現在は注文受付期間外です（受付期間：' + esc(p.label) + '）';
+  }
 }
 
 /* ── 受取方法（タグで出し分け） ── */
@@ -630,7 +734,7 @@ function buildRecv(){
   if(!state.recv.filter(m => m.id === state.recvId).length) state.recvId = state.recv.length ? state.recv[0].id : '';
 
   const seg = $('seg-recv');
-  seg.className = 'seg ' + (state.recv.length >= 3 ? 'c3' : 'c2');
+  seg.className = 'seg ' + (state.recv.length === 3 ? 'c3' : 'c2');
   seg.innerHTML = state.recv.map(m =>
     '<button type="button" data-recv="' + esc(m.id) + '"' + (m.id === state.recvId ? ' class="on"' : '') + '>' +
     esc(m.label) + (m.tag ? '<span class="badge">限定</span>' : '') +
@@ -777,8 +881,172 @@ function validate(){
   return d;
 }
 
+/* ── 現在有効な注文の管理（変更・キャンセル） ── */
+function openManage(){
+  buildManage();
+  $('msheet').classList.add('show');
+  window.scrollTo(0, 0);
+}
+function buildManage(){
+  const p = state.orderPeriod || {};
+  const bar = $('manage-period');
+  if(!p.isOpen){
+    bar.className = 'mbar closed';
+    bar.innerHTML = '現在は注文受付期間外のため、変更・キャンセルはできません。<br>受付期間：' + esc(p.label || '未設定');
+  }else if(p.hasPeriod){
+    bar.className = 'mbar';
+    bar.innerHTML = '受付期間：<b>' + esc(p.label) + '</b><br>この期間中であれば、受付中の注文を変更・キャンセルできます。';
+  }else{
+    bar.className = 'mbar';
+    bar.textContent = '現在有効な（受付中の）注文を確認・変更・キャンセルできます。';
+  }
+
+  $('btn-mnew').hidden = !p.isOpen;
+
+  if(!state.strictVerified){
+    $('mlist').innerHTML = '<p class="hempty">LINEの本人確認が取れませんでした。<br>公式LINEのメニューから開き直してください。</p>';
+    return;
+  }
+  const list = state.activeOrders || [];
+  if(!list.length){
+    $('mlist').innerHTML = '<p class="hempty">現在有効な（受付中の）注文はありません。</p>';
+    return;
+  }
+
+  const canAct = !!(p.isOpen && state.canManage);
+  $('mlist').innerHTML = list.map((o, i) =>
+    '<div class="hcard">' +
+      '<div class="hcard-hd"><span class="d">No. ' + esc(o.id) + '</span>' +
+        '<span class="s">' + esc(o.at) + '・' + esc(o.recv) + '</span></div>' +
+      '<div class="hcard-bd"><span class="po">' + esc(o.po) + '</span>' +
+        (o.weight ? '<br><span style="color:#918e96;font-size:12px">お肉 ' + fmtW(o.weight) + '</span>' : '') +
+        (o.pay ? '<br><span style="color:#918e96;font-size:12px">支払方法：' + esc(o.pay) + '</span>' : '') +
+      '</div>' +
+      '<div class="hcard-ft"><span class="t"><small>仮計算</small>' + yen(o.total) + '</span>' +
+        '<span class="s" style="font-size:11.5px;color:#b2263c;font-weight:700">' + esc(o.status || '受付') + '</span>' +
+      '</div>' +
+      '<div class="mactions">' +
+        '<button type="button" class="btn-edit" data-medit="' + i + '"' + (canAct ? '' : ' disabled') + '>内容を変更する</button>' +
+        '<button type="button" class="btn-cancel" data-mcancel="' + i + '"' + (canAct ? '' : ' disabled') + '>キャンセルする</button>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+}
+
+function startEditOrder(idx){
+  const o = state.activeOrders[idx];
+  if(!o) return;
+  if(!state.orderPeriod.isOpen){ alert('受付期間外のため変更できません。'); return; }
+
+  state.editOrderId = o.id;
+  state.qty = {};
+  let missing = 0;
+  (o.items || []).forEach(l => {
+    const p = state.products.filter(x => x.id === l.id)[0];
+    if(p) state.qty[p.id] = Number(l.qty) || 0;
+    else missing++;
+  });
+
+  /* 受取方法を復元 */
+  let rm = state.recv.filter(m => m.id === o.recvId)[0]
+        || state.recv.filter(m => m.label === o.recv)[0];
+  if(rm){ state.recvId = rm.id; }
+  if(o.group && state.groups.some(g => g.id === o.group)){
+    state.groupId = o.group;
+    $('f-group').value = o.group;
+  }else{
+    state.groupId = '';
+    $('f-group').value = '';
+  }
+
+  fillProfile({name:o.name, kana:o.kana, zip:o.zip, addr:o.addr, tel:o.tel});
+  if(o.date && /^\d{4}[-\/]\d{2}[-\/]\d{2}$/.test(o.date)){
+    const ymd = o.date.replace(/\//g, '-');
+    $('f-date').value = (ymd >= CONFIG.EARLIEST_DELIVERY) ? ymd : CONFIG.EARLIEST_DELIVERY;
+  }
+  if(o.time){
+    const opt = Array.prototype.filter.call($('f-time').options, x => x.value === o.time)[0];
+    if(opt) $('f-time').value = o.time;
+  }
+  $('f-memo').value = o.memo || '';
+
+  let pm = state.pays.filter(p => p.id === o.payId)[0]
+        || state.pays.filter(p => p.label === o.pay)[0];
+  if(pm) setPay(pm.id);
+
+  $('edit-banner-txt').innerHTML = '<b>注文内容を変更中</b>（No. ' + esc(o.id) + '）<br>修正後に下の「変更内容を確認」を押してください。';
+  $('edit-banner').classList.add('show');
+  $('msheet').classList.remove('show');
+  applyRecv();
+  updateCounts();
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(missing) alert('現在お取り扱いのない商品が' + missing + '件あったため、そのぶんは除いています。');
+}
+
+function abortEditOrder(){
+  state.editOrderId = '';
+  $('edit-banner').classList.remove('show');
+  render();
+}
+
+function openCancelModal(idx){
+  const o = state.activeOrders[idx];
+  if(!o) return;
+  if(!state.orderPeriod.isOpen){ alert('受付期間外のためキャンセルできません。'); return; }
+  state.cancelTarget = o;
+  $('cmodal-summary').innerHTML =
+    '<b>No. ' + esc(o.id) + '</b>（' + esc(o.at) + '）<br>' +
+    esc(o.recv) + ' ／ 仮計算合計 ' + yen(o.total) + '<br>' + esc(o.po);
+  $('cmodal-err').hidden = true;
+  $('btn-cmodal-ok').disabled = false;
+  $('btn-cmodal-ok').textContent = 'キャンセルを確定';
+  $('cmodal').classList.add('show');
+}
+
+async function confirmCancelOrder(){
+  const o = state.cancelTarget;
+  if(!o || state.sending) return;
+  state.sending = true;
+  $('btn-cmodal-ok').disabled = true;
+  $('btn-cmodal-ok').textContent = '処理中…';
+  $('cmodal-err').hidden = true;
+
+  try{
+    const data = await postGas({
+      action: 'cancelOrder',
+      orderId: o.id,
+      idToken: state.idToken,
+      userId: state.profile ? state.profile.userId : ''
+    });
+    state.sending = false;
+    $('cmodal').classList.remove('show');
+    $('msheet').classList.remove('show');
+    if(state.editOrderId === o.id) abortEditOrder();
+
+    $('done-seal').textContent = '済';
+    $('done-title').textContent = '注文をキャンセルしました';
+    $('done-msg').textContent = data.notified
+      ? 'キャンセル完了のメッセージをLINEに送りました。'
+      : 'ご注文（No. ' + o.id + '）をキャンセルしました。';
+    $('done-amt').textContent = 'No. ' + o.id;
+    $('done-amt-lbl').textContent = 'キャンセル完了';
+    $('done-sub').textContent = '受付期間内であれば、あらためて新しくご注文いただけます。';
+    $('done').classList.add('show');
+  }catch(err){
+    state.sending = false;
+    $('cmodal-err').textContent = String(err.message || err);
+    $('cmodal-err').hidden = false;
+    $('btn-cmodal-ok').disabled = false;
+    $('btn-cmodal-ok').textContent = 'キャンセルを確定';
+  }
+}
+
 /* ── 確認 ── */
 function openSheet(){
+  if(!state.orderPeriod.isOpen){
+    alert('現在は注文受付期間外です（受付期間：' + state.orderPeriod.label + '）。');
+    return;
+  }
   const d = validate(); if(!d) return;
   const t = totals();
   const m = curRecv();
@@ -801,7 +1069,13 @@ function openSheet(){
       esc(d.name) + ' 様 ' + (d.kana ? '（' + esc(d.kana) + '）' : '') +
       (m.needAddr ? '<br>' + esc(d.zip) + ' ' + esc(d.addr) + '<br>' + esc(d.tel) : '');
 
+  const isEdit = !!state.editOrderId;
+  $('sheet').querySelector('.sheet-hd h2').textContent = isEdit ? '変更内容の確認' : '注文内容の確認';
+  $('btn-send').textContent = isEdit ? 'この内容で注文を変更する' : 'この内容で注文する';
+  $('send-err').hidden = true;
+
   $('rcpt').innerHTML =
+    (isEdit ? '<div class="caution" style="margin:10px 0 0;border-left:3px solid var(--sakura)">注文番号 <b>' + esc(state.editOrderId) + '</b> の内容を以下の通り変更します。</div>' : '') +
     '<h3>ご注文</h3>' + rows +
     (t.weight ? '<div class="rcpt-row"><span style="color:#918e96">お肉の合計重量</span><span>' + fmtW(t.weight) + '</span></div>' : '') +
     '<div class="rcpt-row"><span>送料' + (!m.shipping ? '（かかりません）' : t.shipping === 0 ? '（無料）' : '（概算）') +
@@ -827,6 +1101,7 @@ async function send(){
     $('send-err').hidden = false;
     return;
   }
+  const isEdit = !!state.editOrderId;
   state.sending = true;
   $('btn-send').disabled = true;
   $('btn-send').textContent = '送信中…';
@@ -841,7 +1116,8 @@ async function send(){
   });
 
   const payload = {
-    action: 'order',
+    action: isEdit ? 'updateOrder' : 'order',
+    orderId: isEdit ? state.editOrderId : '',
     idToken: state.idToken,
     userId: state.profile ? state.profile.userId : '',
     displayName: state.profile ? state.profile.displayName : '',
@@ -856,18 +1132,23 @@ async function send(){
 
   try{
     const data = await postGas(payload);
+    $('done-seal').textContent = '仮';
+    $('done-title').textContent = isEdit ? '注文内容を変更しました' : '注文を受け付けました';
     $('done-amt').textContent = yen(data.total);
+    $('done-amt-lbl').textContent = '仮計算合計';
     $('done-msg').textContent = data.notified
-      ? '注文控えをLINEのトークに送りました。'
-      : '注文を保存しました。（LINE未連携のため控えは届きません）';
+      ? (isEdit ? '変更後の注文控えをLINEのトークに送りました。' : '注文控えをLINEのトークに送りました。')
+      : (isEdit ? '変更内容を保存しました。' : '注文を保存しました。（LINE未連携のため控えは届きません）');
+    $('done-sub').textContent = '確定金額とお支払いのご案内は、金額の確定後に公式LINEでお送りします。';
     $('sheet').classList.remove('show');
+    if(isEdit) abortEditOrder();
     $('done').classList.add('show');
   }catch(err){
     $('send-err').style.whiteSpace = 'pre-line';
     $('send-err').textContent = String(err.message || err);
     $('send-err').hidden = false;
     $('btn-send').disabled = false;
-    $('btn-send').textContent = 'この内容で注文する';
+    $('btn-send').textContent = isEdit ? 'この内容で注文を変更する' : 'この内容で注文する';
     state.sending = false;
   }
 }
@@ -918,6 +1199,7 @@ function bootFail(msg, detail){
 }
 
 async function init(){
+  state.wantManage = detectManageMode();
   $('f-date').min = CONFIG.EARLIEST_DELIVERY;
   $('f-date').value = CONFIG.EARLIEST_DELIVERY;
   $('date-hint').textContent = CONFIG.EARLIEST_DELIVERY.replace(/-/g,'/') + ' 以降でご指定ください。';
@@ -958,6 +1240,7 @@ async function init(){
         CONFIG.SHIPPING_FEE = d.config.shippingFee || CONFIG.SHIPPING_FEE;
         CONFIG.FREE_SHIPPING_MIN = d.config.freeShippingMin || CONFIG.FREE_SHIPPING_MIN;
         state.needPass = !!d.config.passcodeRequired;
+        if(d.config.orderPeriod) state.orderPeriod = d.config.orderPeriod;
         if(d.config.earliestDate){
           CONFIG.EARLIEST_DELIVERY = d.config.earliestDate;
           $('f-date').min = d.config.earliestDate;
@@ -996,6 +1279,7 @@ async function init(){
   buildMenu();
   buildRecv();
   buildPay();
+  renderPeriodBanner();
   render();
   bootDone();          // ここで注文画面を表示します
 
@@ -1008,6 +1292,7 @@ async function init(){
   }
   try{
     await liff.init({liffId: CONFIG.LIFF_ID});
+    if(detectManageMode()) state.wantManage = true;
     if(!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
     state.profile = await liff.getProfile();
     state.idToken = liff.getIDToken() || '';
@@ -1015,12 +1300,12 @@ async function init(){
     await lookup();
   }catch(e){
     if(state.online) diag('warn', 'LINEの外で開いています',
-      '注文の保存はできますが、控えのLINEや過去の注文の読み出しはできません。' +
+      '注文の保存はできますが、控えのLINEや注文の変更・キャンセルはできません。' +
       '公式LINEのメニューから開き直すと使えるようになります。');
   }
 }
 
-/* 前回の入力・タグ・履歴を読み出して画面に反映 */
+/* 前回の入力・タグ・履歴・現在有効な注文を読み出して画面に反映 */
 async function lookup(){
   if(!state.online) return;
   try{
@@ -1030,7 +1315,18 @@ async function lookup(){
 
     state.tags = d.tags || [];
     state.history = d.history || [];
+    state.activeOrders = d.activeOrders || [];
+    state.strictVerified = !!d.strictVerified;
+    state.canManage = !!d.canManage;
+    if(d.orderPeriod) state.orderPeriod = d.orderPeriod;
+
     buildRecv();
+    renderPeriodBanner();
+    render();
+
+    const activeCount = state.activeOrders.length;
+    $('btn-manage').hidden = !activeCount;
+    if(activeCount) $('btn-manage').textContent = '変更・取消(' + activeCount + ')';
 
     if(d.found && d.profile){
       fillProfile(d.profile);
@@ -1038,14 +1334,22 @@ async function lookup(){
       updateCounts();
       const n = state.history.length;
       $('welcome-txt').innerHTML = 'おかえりなさい、' + esc(d.profile.name || '') + ' さん<br>' +
-        '<small>前回の内容を入力しておきました' + (n ? '（過去の注文 ' + n + '件）' : '') + '</small>';
+        '<small>' + (activeCount ? '受付中の注文が ' + activeCount + '件あります'
+                                 : '前回の内容を入力しておきました' + (n ? '（過去の注文 ' + n + '件）' : '')) + '</small>';
       $('welcome').classList.add('show');
-    }else if(state.history.length){
-      $('welcome-txt').innerHTML = '過去のご注文が' + state.history.length + '件あります<br>' +
-        '<small>同じ内容で注文できます</small>';
+    }else if(activeCount || state.history.length){
+      $('welcome-txt').innerHTML = activeCount
+        ? '受付中の注文が' + activeCount + '件あります<br><small>期間内は変更・キャンセルができます</small>'
+        : '過去のご注文が' + state.history.length + '件あります<br><small>同じ内容で注文できます</small>';
       $('welcome').classList.add('show');
     }
     buildHistory();
+
+    /* リッチメニュー（?mode=manage）から開かれた場合は管理画面を自動で開きます */
+    if(state.wantManage){
+      state.wantManage = false;
+      openManage();
+    }
   }catch(e){ /* 読み出せなくても注文はできます */ }
 }
 
@@ -1082,6 +1386,21 @@ $('hist').addEventListener('click', e => {
   const b = e.target.closest('button[data-reorder]');
   if(b) reorder(Number(b.dataset.reorder));
 });
+
+$('btn-manage').addEventListener('click', openManage);
+$('btn-mclose').addEventListener('click', () => $('msheet').classList.remove('show'));
+$('btn-mnew').addEventListener('click', () => { abortEditOrder(); $('msheet').classList.remove('show'); window.scrollTo(0,0); });
+$('btn-mhist').addEventListener('click', () => { $('msheet').classList.remove('show'); buildHistory(); $('hsheet').classList.add('show'); window.scrollTo(0,0); });
+$('mlist').addEventListener('click', e => {
+  const ed = e.target.closest('button[data-medit]');
+  if(ed) return startEditOrder(Number(ed.dataset.medit));
+  const ca = e.target.closest('button[data-mcancel]');
+  if(ca) return openCancelModal(Number(ca.dataset.mcancel));
+});
+$('btn-edit-abort').addEventListener('click', abortEditOrder);
+$('btn-cmodal-back').addEventListener('click', () => { if(!state.sending) $('cmodal').classList.remove('show'); });
+$('btn-cmodal-ok').addEventListener('click', confirmCancelOrder);
+
 $('btn-reload').addEventListener('click', () => location.reload());
 $('btn-confirm').addEventListener('click', openSheet);
 $('btn-back').addEventListener('click', () => $('sheet').classList.remove('show'));
@@ -1104,7 +1423,7 @@ $('btn-close').addEventListener('click', () => {
     $('btn-close').textContent = '閉じられませんでした';
     $('btn-close').disabled = true;
     $('done-msg').innerHTML =
-      'ご注文は完了しています。<br>' +
+      '処理は完了しています。<br>' +
       '<b>画面右上の×（または「閉じる」）</b>でこの画面を閉じてください。';
   }, 1200);
 });
