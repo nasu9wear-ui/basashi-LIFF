@@ -474,7 +474,7 @@ const CONFIG = {
 const LIMIT = { name:30, kana:30, addr:100, memo:200 };
 
 /** Code.gs の VERSION と一致している必要があります（再デプロイ忘れの検出用） */
-const EXPECT_VERSION = '2026-11-29d';
+const EXPECT_VERSION = '2026-11-29e';
 
 /* GAS に接続できないときの予備リスト（正はスプレッドシートの各マスタ） */
 const FALLBACK_PRODUCTS = [
@@ -904,7 +904,10 @@ function buildManage(){
   $('btn-mnew').hidden = !p.isOpen;
 
   if(!state.strictVerified){
-    $('mlist').innerHTML = '<p class="hempty">LINEの本人確認が取れませんでした。<br>公式LINEのメニューから開き直してください。</p>';
+    const diagInfo = 'ver:' + EXPECT_VERSION + ' / ' + (state.authDiag || 'no_diag') +
+      ' / id:' + (state.idToken ? 'yes' : 'no') + ' at:' + (state.accessToken ? 'yes' : 'no');
+    $('mlist').innerHTML = '<p class="hempty">LINEの本人確認が取れませんでした。<br>公式LINEのメニューから開き直してください。' +
+      '<br><span style="font-size:11px;color:#918e96">（確認コード：' + esc(diagInfo) + '）</span></p>';
     return;
   }
   const list = state.activeOrders || [];
@@ -1322,6 +1325,7 @@ async function lookup(){
     state.activeOrders = d.activeOrders || [];
     state.strictVerified = !!d.strictVerified;
     state.canManage = !!d.canManage;
+    state.authDiag = d.authDiag || '';
     if(d.orderPeriod) state.orderPeriod = d.orderPeriod;
 
     buildRecv();
