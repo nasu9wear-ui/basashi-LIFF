@@ -474,7 +474,7 @@ const CONFIG = {
 const LIMIT = { name:30, kana:30, addr:100, memo:200 };
 
 /** Code.gs の VERSION と一致している必要があります（再デプロイ忘れの検出用） */
-const EXPECT_VERSION = '2026-11-29c';
+const EXPECT_VERSION = '2026-11-29d';
 
 /* GAS に接続できないときの予備リスト（正はスプレッドシートの各マスタ） */
 const FALLBACK_PRODUCTS = [
@@ -530,7 +530,7 @@ const FALLBACK_PAY = [
 const state = {
   products:[], groups:[], recvAll:[], recv:[], pays:[], qty:{},
   recvId:'', groupId:'', payId:'', tags:[], history:[], activeOrders:[],
-  profile:null, idToken:'',
+  profile:null, idToken:'', accessToken:'',
   online:false, needPass:false, sending:false,
   orderPeriod:{ hasPeriod:false, isOpen:true, reason:'open', startLabel:'', endLabel:'', label:'常時受付' },
   strictVerified:false, canManage:false,
@@ -1016,6 +1016,7 @@ async function confirmCancelOrder(){
       action: 'cancelOrder',
       orderId: o.id,
       idToken: state.idToken,
+      accessToken: state.accessToken,
       userId: state.profile ? state.profile.userId : ''
     });
     state.sending = false;
@@ -1119,6 +1120,7 @@ async function send(){
     action: isEdit ? 'updateOrder' : 'order',
     orderId: isEdit ? state.editOrderId : '',
     idToken: state.idToken,
+    accessToken: state.accessToken,
     userId: state.profile ? state.profile.userId : '',
     displayName: state.profile ? state.profile.displayName : '',
     recvId: state.recvId,
@@ -1296,6 +1298,7 @@ async function init(){
     if(!liff.isLoggedIn()){ liff.login({redirectUri: location.href}); return; }
     state.profile = await liff.getProfile();
     state.idToken = liff.getIDToken() || '';
+    state.accessToken = (typeof liff.getAccessToken === 'function' ? liff.getAccessToken() : '') || '';
     if(!$('f-name').value) $('f-name').value = clean(state.profile.displayName, LIMIT.name);
     await lookup();
   }catch(e){
@@ -1310,6 +1313,7 @@ async function lookup(){
   if(!state.online) return;
   try{
     const d = await postGas({action:'lookup', idToken: state.idToken,
+                             accessToken: state.accessToken,
                              userId: state.profile ? state.profile.userId : ''});
     if(!d.ok) return;
 
